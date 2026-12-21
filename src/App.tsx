@@ -117,6 +117,16 @@ function mapFirebaseAuthError(err: unknown): string {
   if (code === 'auth/weak-password') {
     return 'Password belum memenuhi kriteria keamanan.';
   }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    return `Domain "${host}" belum diizinkan di Firebase Console. Tambahkan "${host}" di Authentication → Settings → Authorized domains pada project Firebase kamu, lalu coba lagi.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Popup login Google diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Login Google dibatalkan sebelum selesai.';
+  }
   return err instanceof Error ? err.message : 'Terjadi kesalahan autentikasi.';
 }
 

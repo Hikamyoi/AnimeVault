@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { SeasonTheme } from '../types';
 import { SEASON_CONFIGS } from '../utils/seasonTheme';
+import {
+  fetchSeasonalShowcase,
+  getCachedSeasonalShowcase,
+  SeasonalShowcaseItem,
+} from '../services/seasonalArtwork';
 
 interface SeasonalBackdropProps {
   season: SeasonTheme;
@@ -17,28 +22,61 @@ const PARTICLE_SEEDS = [
   { left: '93%', delay: '5s', duration: '14.5s', size: 7 },
 ];
 
+const SEASON_AMBIENT_GRADIENTS: Record<SeasonTheme, string> = {
+  spring: 'from-slate-950 via-pink-950/35 to-slate-950',
+  summer: 'from-slate-950 via-amber-950/30 to-slate-950',
+  fall: 'from-slate-950 via-orange-950/35 to-slate-950',
+  winter: 'from-slate-950 via-sky-950/35 to-slate-950',
+};
+
 export const SeasonalBackdrop: React.FC<SeasonalBackdropProps> = ({ season }) => {
   const config = SEASON_CONFIGS[season];
+  const [featured, setFeatured] = useState<SeasonalShowcaseItem | null>(() => {
+    const cached = getCachedSeasonalShowcase(season);
+    return cached[0] || null;
+  });
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setImgFailed(false);
+    const cached = getCachedSeasonalShowcase(season);
+    if (cached.length > 0) {
+      setFeatured(cached[0]);
+      return;
+    }
+    setFeatured(null);
+    fetchSeasonalShowcase(season).then((items) => {
+      if (!active || items.length === 0) return;
+      setFeatured(items[0]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [season]);
+
+  const bgImageUrl = !imgFailed && featured ? featured.bannerImage || featured.coverImage : null;
 
   return (
     <div
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none bg-slate-950"
+      className={`fixed inset-0 z-0 pointer-events-none overflow-hidden select-none bg-gradient-to-br ${SEASON_AMBIENT_GRADIENTS[season]}`}
       aria-hidden="true"
     >
-      {/* Seasonal Anime Artwork */}
-      <img
-        key={season}
-        src={config.imageUrl}
-        alt={config.characterNote}
-        referrerPolicy="no-referrer"
-        className="w-full h-full object-cover object-right md:object-center opacity-55 transition-opacity duration-500"
-      />
+      {/* Real Seasonal Anime Artwork from AniList */}
+      {bgImageUrl && (
+        <img
+          key={`${season}-${featured?.id}`}
+          src={bgImageUrl}
+          alt={featured?.title || config.label}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover object-center opacity-30 blur-[2px] scale-105 transition-opacity duration-700"
+        />
+      )}
 
       {/* Measured Readability Contrast Scrim */}
-      <div
-        className={`absolute inset-0 bg-gradient-to-r ${config.scrimClass}`}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-transparent to-slate-950/95" />
+      <div className={`absolute inset-0 bg-gradient-to-r ${config.scrimClass}`} />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/55 to-slate-950/95" />
 
       {/* Gentle Ambient Seasonal Particles */}
       {PARTICLE_SEEDS.map((p, idx) => {

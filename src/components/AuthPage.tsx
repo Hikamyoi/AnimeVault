@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppSession, SeasonTheme } from '../types';
 import { SEASON_CONFIGS } from '../utils/seasonTheme';
+import {
+  fetchSeasonalShowcase,
+  getCachedSeasonalShowcase,
+  SeasonalShowcaseItem,
+} from '../services/seasonalArtwork';
 import {
   validateEmail,
   validatePassword,
@@ -16,6 +21,7 @@ import {
   Eye as GuestIcon,
   Check,
   AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -55,6 +61,36 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   const seasonCfg = SEASON_CONFIGS[activeSeason];
+  const [showcaseItems, setShowcaseItems] = useState<SeasonalShowcaseItem[]>(() =>
+    getCachedSeasonalShowcase(activeSeason)
+  );
+  const [showcaseIndex, setShowcaseIndex] = useState(0);
+  const [showcaseImgFailed, setShowcaseImgFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setShowcaseIndex(0);
+    setShowcaseImgFailed(false);
+    const cached = getCachedSeasonalShowcase(activeSeason);
+    if (cached.length > 0) {
+      setShowcaseItems(cached);
+      return;
+    }
+    fetchSeasonalShowcase(activeSeason).then((items) => {
+      if (!active || items.length === 0) return;
+      setShowcaseItems(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeSeason]);
+
+  const activeShowcase = showcaseItems[showcaseIndex] || null;
+  const showcaseImageUrl =
+    !showcaseImgFailed && activeShowcase
+      ? activeShowcase.bannerImage || activeShowcase.coverImage
+      : null;
+
   const emailCheck = validateEmail(email);
   const passwordRules = checkPasswordRules(password);
   const showEmailError = emailTouched && email.length > 0 && !emailCheck.valid;
@@ -472,31 +508,50 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Clean Seasonal Visual Showcase */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden items-center justify-center p-12 bg-slate-900">
-        <img
-          src={seasonCfg.imageUrl}
-          alt={seasonCfg.label}
-          className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/75 via-slate-900/55 to-indigo-950/65" />
+      {/* RIGHT COLUMN: Clean Full-Bleed Real Seasonal Anime Showcase (No Circle Frame) */}
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden items-end p-12 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950">
+        {showcaseImageUrl && (
+          <img
+            key={`${activeSeason}-${activeShowcase?.id}`}
+            src={showcaseImageUrl}
+            alt={activeShowcase?.title || seasonCfg.label}
+            referrerPolicy="no-referrer"
+            onError={() => setShowcaseImgFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/60 via-transparent to-transparent" />
 
-        <div className="relative z-10 max-w-md text-center space-y-6">
-          <div className="w-64 h-64 mx-auto rounded-full p-3 bg-slate-950/45 border border-white/10 shadow-2xl backdrop-blur-sm">
-            <img
-              src={seasonCfg.imageUrl}
-              alt={seasonCfg.characterNote}
-              className="w-full h-full object-cover rounded-full border-4 border-slate-900/80"
-            />
-          </div>
-          <div className="space-y-2">
-            <h2 className="font-['Outfit'] text-3xl font-extrabold text-white leading-tight">
+        <div className="relative z-10 w-full flex items-end justify-between gap-6">
+          <div className="max-w-lg space-y-2.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+              {seasonCfg.label}
+              {activeShowcase ? ` · ${activeShowcase.title}` : ''}
+              {activeShowcase?.seasonYear ? ` (${activeShowcase.seasonYear})` : ''}
+            </p>
+            <h2 className="font-['Outfit'] text-3xl xl:text-4xl font-extrabold text-white leading-tight drop-shadow-md">
               Koleksi anime Anda sudah menunggu.
             </h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-200/90 leading-relaxed drop-shadow">
               Catat tontonan, tulis review pribadi, susun tier list, dan uji pengetahuanmu di arena kuis trivia.
             </p>
           </div>
+
+          {showcaseItems.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowcaseImgFailed(false);
+                setShowcaseIndex((prev) => (prev + 1) % showcaseItems.length);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-950/75 hover:bg-slate-900/90 border border-white/15 text-xs font-semibold text-slate-200 backdrop-blur-md transition-colors cursor-pointer shrink-0"
+              title="Ganti anime musim ini"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Ganti Visual</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
