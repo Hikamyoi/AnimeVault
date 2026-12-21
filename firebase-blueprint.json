@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "ForumThread": {
+      "title": "ForumThread",
+      "description": "A discussion thread in the global forum or attached to a specific anime.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Thread title"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3000,
+          "description": "Main thread content"
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["global", "anime"],
+          "description": "Whether the thread is global or scoped to a specific anime"
+        },
+        "animeId": {
+          "type": "integer",
+          "description": "MAL/AniList anime ID (0 for global threads)"
+        },
+        "animeTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Anime title if scoped to an anime"
+        },
+        "animeImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Anime poster URL if scoped to an anime"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Diskusi Umum", "Rekomendasi", "Review", "Teori & Spoiler", "Tanya Jawab"],
+          "description": "Thread category"
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the thread author"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the author"
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL of the author"
+        },
+        "replyCount": {
+          "type": "integer",
+          "description": "Number of replies in this thread"
+        },
+        "likeCount": {
+          "type": "integer",
+          "description": "Number of likes on this thread"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "scope",
+        "animeId",
+        "animeTitle",
+        "animeImage",
+        "category",
+        "authorId",
+        "authorName",
+        "authorPhoto",
+        "replyCount",
+        "likeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumReply": {
+      "title": "ForumReply",
+      "description": "A reply message inside a forum thread.",
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Parent thread document ID"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "Reply text"
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the reply author"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the reply author"
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "threadId",
+        "body",
+        "authorId",
+        "authorName",
+        "authorPhoto",
+        "createdAt"
+      ]
+    },
+    "ForumLike": {
+      "title": "ForumLike",
+      "description": "A single user's like record on a forum thread.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the user who liked"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "QuizScore": {
+      "title": "QuizScore",
+      "description": "A completed anime quiz attempt recorded for per-quiz leaderboards.",
+      "type": "object",
+      "properties": {
+        "quizKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Leaderboard bucket key ('global' or 'anime_<mal_id>')"
+        },
+        "quizTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Human-readable quiz title"
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the player"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the player"
+        },
+        "playerPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL of the player"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total quiz points (0 to 10000)"
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers"
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions in the quiz"
+        },
+        "accuracy": {
+          "type": "integer",
+          "description": "Accuracy percentage (0 to 100)"
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Longest consecutive correct answer streak"
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Completion time in seconds"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "quizKey",
+        "quizTitle",
+        "userId",
+        "playerName",
+        "playerPhoto",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "accuracy",
+        "bestStreak",
+        "durationSec",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/forum_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ForumThread" },
+      "description": "Public anime and global discussion threads"
+    },
+    "/forum_threads/{threadId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ForumReply" },
+      "description": "Replies belonging to a specific discussion thread"
+    },
+    "/forum_threads/{threadId}/likes/{likeUserId}": {
+      "schema": { "$ref": "#/entities/ForumLike" },
+      "description": "Per-user like marker documents for atomic like toggling"
+    },
+    "/quiz_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/QuizScore" },
+      "description": "Quiz attempt scores powering global and per-anime leaderboards"
+    }
+  }
+}

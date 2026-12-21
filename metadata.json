@@ -1,0 +1,6 @@
+{
+  "name": "Koleksi Anime & Tier List",
+  "description": "Website koleksi anime pribadi dan tier list interaktif modern terintegrasi dengan Jikan API (MyAnimeList) dan penyimpanan lokal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,77 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net (also blocks unused forum collections)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified()
+        && request.auth.token.email == 'hikammuhammad0209@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidQuizScore(data) {
+      return data.keys().hasAll([
+        'quizKey', 'quizTitle', 'userId', 'playerName', 'playerPhoto',
+        'score', 'correctCount', 'totalQuestions', 'accuracy', 'bestStreak', 'durationSec', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'quizKey', 'quizTitle', 'userId', 'playerName', 'playerPhoto',
+        'score', 'correctCount', 'totalQuestions', 'accuracy', 'bestStreak', 'durationSec', 'createdAt'
+      ])
+      && data.quizKey is string && data.quizKey.size() >= 1 && data.quizKey.size() <= 64 && data.quizKey.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 150
+      && data.userId is string && isValidId(data.userId)
+      && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 80
+      && data.playerPhoto is string && data.playerPhoto.size() <= 500
+      && data.score is int && data.score >= 0 && data.score <= 10000
+      && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 20
+      && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 20
+      && data.correctCount <= data.totalQuestions
+      && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+      && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= data.totalQuestions
+      && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 3600
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection: Quiz Scores (Leaderboards) ---
+    match /quiz_scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if request.query.limit <= 100;
+
+      allow create: if isVerified()
+        && isValidId(scoreId)
+        && isValidQuizScore(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerified()
+        && isValidId(scoreId)
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}
