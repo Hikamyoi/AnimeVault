@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CollectionItem, TierRank, WatchStatus } from '../types';
+import { AnimePoster } from './AnimePoster';
 import confetti from 'canvas-confetti';
 import { 
   Trophy, 
@@ -295,10 +296,11 @@ export const TierListSection: React.FC<TierListSectionProps> = ({
                         onClick={() => onOpenDetails(item)}
                         className="aspect-[3/4] w-full relative overflow-hidden bg-slate-950"
                       >
-                        <img
+                        <AnimePoster
                           src={item.image_url}
                           alt={item.title}
-                          referrerPolicy="no-referrer"
+                          title={item.title}
+                          malId={item.mal_id}
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-90" />
@@ -403,10 +405,11 @@ export const TierListSection: React.FC<TierListSectionProps> = ({
                   onClick={() => onOpenDetails(item)}
                   className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-slate-900 cursor-pointer"
                 >
-                  <img
+                  <AnimePoster
                     src={item.image_url}
                     alt={item.title}
-                    referrerPolicy="no-referrer"
+                    title={item.title}
+                    malId={item.mal_id}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />

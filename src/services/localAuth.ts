@@ -1,5 +1,4 @@
 import { AppSession } from '../types';
-import { ADMIN_EMAIL } from './demoStore';
 
 const LOCAL_ACCOUNTS_KEY = 'anime_vault_accounts_v1';
 const LOCAL_ACTIVE_SESSION_KEY = 'anime_vault_active_local_session_v1';
@@ -120,8 +119,7 @@ export async function registerLocalAccount(input: {
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hashHex = await derivePasswordHash(input.password, salt);
-  const role: 'user' | 'admin' =
-    email === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
+  const role: 'user' = 'user';
 
   const account: StoredAccount = {
     id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,

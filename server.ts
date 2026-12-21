@@ -60,9 +60,58 @@ function parseRateLimitInfo(err: unknown): { isRateLimit: boolean; retryAfterSec
   };
 }
 
+// Lightweight per-IP sliding-window rate limiter to protect server API quota
+const MAX_RATE_LIMIT_ENTRIES = 1000;
+const requestWindows = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(bucket: string, ip: string, maxRequests: number, windowMs: number): number {
+  const now = Date.now();
+  const key = `${bucket}:${ip || 'unknown'}`;
+  const existing = requestWindows.get(key);
+
+  if (!existing || existing.resetAt <= now) {
+    if (requestWindows.size >= MAX_RATE_LIMIT_ENTRIES) {
+      for (const [k, v] of requestWindows) {
+        if (v.resetAt <= now) requestWindows.delete(k);
+      }
+      if (requestWindows.size >= MAX_RATE_LIMIT_ENTRIES) {
+        const oldestKey = requestWindows.keys().next().value;
+        if (oldestKey) requestWindows.delete(oldestKey);
+      }
+    }
+    requestWindows.set(key, { count: 1, resetAt: now + windowMs });
+    return 0;
+  }
+
+  if (existing.count >= maxRequests) {
+    return Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+  }
+
+  existing.count += 1;
+  return 0;
+}
+
+function getSafeErrorMessage(rawMessage: string): string {
+  if (/GEMINI_API_KEY belum dikonfigurasi/i.test(rawMessage)) {
+    return 'Kunci GEMINI_API_KEY belum dikonfigurasi di server.';
+  }
+  return 'Terjadi kesalahan saat memproses permintaan di server. Silakan coba lagi.';
+}
+
 async function createApp() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // Baseline security headers
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
+  app.use(express.json({ limit: '64kb' }));
 
   // Health check
   app.get('/api/health', (_req, res) => {
@@ -72,6 +121,17 @@ async function createApp() {
   // Translate English/foreign anime synopsis into natural Bahasa Indonesia
   app.post('/api/translate-synopsis', async (req, res) => {
     try {
+      const ipRetrySec = checkRateLimit('translate', req.ip || 'unknown', 20, 60_000);
+      if (ipRetrySec > 0) {
+        res.setHeader('Retry-After', String(ipRetrySec));
+        res.status(429).json({
+          error: `Terlalu banyak permintaan terjemahan. Silakan coba lagi dalam ${ipRetrySec} detik.`,
+          code: 'RATE_LIMIT',
+          retryAfterSec: ipRetrySec,
+        });
+        return;
+      }
+
       const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 200) : '';
       const synopsis = typeof req.body?.synopsis === 'string' ? req.body.synopsis.trim() : '';
 
@@ -133,7 +193,7 @@ async function createApp() {
         return;
       }
       console.error('Translation error:', message);
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: getSafeErrorMessage(message) });
     }
   });
 
@@ -144,6 +204,17 @@ async function createApp() {
   // Generate dynamic anime trivia quiz questions (Global or specific anime)
   app.post('/api/quiz/generate', async (req, res) => {
     try {
+      const ipRetrySec = checkRateLimit('quiz', req.ip || 'unknown', 10, 60_000);
+      if (ipRetrySec > 0) {
+        res.setHeader('Retry-After', String(ipRetrySec));
+        res.status(429).json({
+          error: `Terlalu banyak permintaan kuis. Silakan coba lagi dalam ${ipRetrySec} detik.`,
+          code: 'RATE_LIMIT',
+          retryAfterSec: ipRetrySec,
+        });
+        return;
+      }
+
       const remainingCooldown = Math.ceil((quizCooldownUntil - Date.now()) / 1000);
       if (remainingCooldown > 0) {
         res.setHeader('Retry-After', String(remainingCooldown));
@@ -270,7 +341,7 @@ async function createApp() {
         return;
       }
       console.error('Quiz generation error:', message);
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: getSafeErrorMessage(message) });
     }
   });
 
@@ -289,7 +360,7 @@ async function createApp() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://0.0.0.0:${PORT}`);
+    console.log(`Server running on http://localhost:${PORT}`);
   });
 }
 

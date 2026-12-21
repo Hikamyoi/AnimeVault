@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { CollectionItem, WatchStatus, TierRank, JikanAnime } from '../types';
+import { CollectionItem, WatchStatus, TierRank } from '../types';
+import { AnimePoster } from './AnimePoster';
 import { 
   BookmarkCheck, 
   Search, 
@@ -299,10 +300,12 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
                   onClick={() => onOpenDetails(item)}
                   className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950 cursor-pointer"
                 >
-                  <img
+                  <AnimePoster
                     src={item.image_url}
                     alt={item.title}
-                    referrerPolicy="no-referrer"
+                    title={item.title}
+                    malId={item.mal_id}
+                    onResolvedUrl={(newUrl) => onUpdateItem(item.mal_id, { image_url: newUrl })}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
@@ -548,9 +551,11 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
             </div>
 
             <div className="flex items-center gap-3 p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-              <img
+              <AnimePoster
                 src={itemToDelete.image_url}
                 alt={itemToDelete.title}
+                title={itemToDelete.title}
+                malId={itemToDelete.mal_id}
                 className="w-12 h-16 object-cover rounded-lg flex-shrink-0 border border-slate-700"
               />
               <div className="min-w-0 text-xs text-slate-400 space-y-1">

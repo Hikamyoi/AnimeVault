@@ -158,10 +158,10 @@ export const INITIAL_SAMPLE_COLLECTION: CollectionItem[] = [
     updated_at: Date.now() - 86400000 * 1,
   },
   {
-    mal_id: 53887,
+    mal_id: 57334,
     title: 'Dandadan',
     title_english: 'DAN DA DAN',
-    image_url: 'https://cdn.myanimelist.net/images/anime/1429/145946.jpg',
+    image_url: 'https://cdn.myanimelist.net/images/anime/1584/143719.jpg',
     score: 8.65,
     status: 'plan_to_watch',
     tier: 'none',
@@ -171,7 +171,7 @@ export const INITIAL_SAMPLE_COLLECTION: CollectionItem[] = [
     year: 2024,
     season: 'fall',
     type: 'TV',
-    url: 'https://myanimelist.net/anime/53887/Dandadan',
+    url: 'https://myanimelist.net/anime/57334/Dandadan',
     added_at: Date.now() - 86400000 * 1,
     updated_at: Date.now() - 86400000 * 1,
   }
@@ -187,7 +187,27 @@ export function getSavedCollection(): CollectionItem[] {
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed;
+      let migrated = false;
+      const repaired = parsed.map((item: CollectionItem) => {
+        if (
+          item &&
+          (item.image_url?.includes('1429/145946.jpg') ||
+            (item.mal_id === 53887 && item.title?.toLowerCase() === 'dandadan'))
+        ) {
+          migrated = true;
+          return {
+            ...item,
+            mal_id: 57334,
+            image_url: 'https://cdn.myanimelist.net/images/anime/1584/143719.jpg',
+            url: 'https://myanimelist.net/anime/57334/Dandadan',
+          };
+        }
+        return item;
+      });
+      if (migrated) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(repaired));
+      }
+      return repaired;
     }
     return INITIAL_SAMPLE_COLLECTION;
   } catch (e) {
