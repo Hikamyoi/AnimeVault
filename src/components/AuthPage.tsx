@@ -527,9 +527,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <div className="max-w-lg space-y-2.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
               {seasonCfg.label}
-              {activeShowcase ? ` · ${activeShowcase.title}` : ''}
-              {activeShowcase?.seasonYear ? ` (${activeShowcase.seasonYear})` : ''}
+              {activeShowcase?.moodLabel ? ` · ${activeShowcase.moodLabel}` : ''}
             </p>
+            {activeShowcase && (
+              <p className="text-xs text-slate-300/90 font-medium">
+                {activeShowcase.title}
+                {activeShowcase.seasonYear ? ` (${activeShowcase.seasonYear})` : ''}
+              </p>
+            )}
             <h2 className="font-['Outfit'] text-3xl xl:text-4xl font-extrabold text-white leading-tight drop-shadow-md">
               Koleksi anime Anda sudah menunggu.
             </h2>
