@@ -118,11 +118,13 @@ export async function registerWithEmail(
   email: string,
   password: string
 ): Promise<User> {
+  const cleanName = name.trim().slice(0, 80);
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  if (name.trim()) {
-    await updateProfile(cred.user, { displayName: name.trim().slice(0, 80) });
+  if (cleanName) {
+    await updateProfile(cred.user, { displayName: cleanName });
+    await cred.user.reload().catch(() => {});
   }
-  return cred.user;
+  return auth.currentUser || cred.user;
 }
 
 export async function signOutUser(): Promise<void> {

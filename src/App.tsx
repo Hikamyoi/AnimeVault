@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { User } from 'firebase/auth';
 import { Navbar } from './components/Navbar';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SearchExplore } from './components/SearchExplore';
@@ -139,6 +138,34 @@ function isProviderDisabledError(err: unknown): boolean {
   );
 }
 
+interface FirebaseUserSnapshot {
+  uid: string;
+  displayName: string;
+  email: string | null;
+  emailVerified: boolean;
+  photoURL: string;
+}
+
+function toFirebaseSnapshot(
+  user: {
+    uid: string;
+    displayName: string | null;
+    email: string | null;
+    emailVerified: boolean;
+    photoURL: string | null;
+  } | null,
+  fallbackDisplayName?: string
+): FirebaseUserSnapshot | null {
+  if (!user) return null;
+  return {
+    uid: user.uid,
+    displayName: (user.displayName || fallbackDisplayName || '').trim(),
+    email: user.email,
+    emailVerified: user.emailVerified,
+    photoURL: user.photoURL || '',
+  };
+}
+
 export default function App() {
   const [collection, setCollection] = useState<CollectionItem[]>([]);
   const [activeTab, setActiveTab] = useState<ActiveTab>('search');
@@ -156,7 +183,7 @@ export default function App() {
   const seasonConfig = SEASON_CONFIGS[activeSeason];
 
   // Unified Auth State (Firebase Auth + Email/Password + Quick Demo + Guest)
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUserSnapshot | null>(null);
   const [demoSession, setDemoSession] = useState<AppSession | null>(() =>
     getSavedDemoSession()
   );
@@ -196,7 +223,13 @@ export default function App() {
 
   useEffect(() => {
     const unsub = subscribeAuth((u) => {
-      setFirebaseUser(u);
+      setFirebaseUser((prev) => {
+        if (!u) return null;
+        // Preserve a just-registered displayName if onAuthStateChanged fires with null mid-update
+        const keepName =
+          prev && prev.uid === u.uid && !u.displayName ? prev.displayName : undefined;
+        return toFirebaseSnapshot(u, keepName);
+      });
     });
     return () => unsub();
   }, []);
@@ -248,6 +281,7 @@ export default function App() {
     setSigningIn(true);
     try {
       const signedUser = await signInWithGoogle();
+      setFirebaseUser(toFirebaseSnapshot(signedUser));
       clearNonFirebaseSessions();
       const isAdmin =
         signedUser.emailVerified &&
@@ -270,6 +304,7 @@ export default function App() {
     try {
       try {
         const signedUser = await signInWithEmail(email, password);
+        setFirebaseUser(toFirebaseSnapshot(signedUser));
         clearNonFirebaseSessions();
         setAuthView(null);
         addToast(
@@ -302,13 +337,14 @@ export default function App() {
     setSigningIn(true);
     try {
       try {
-        await registerWithEmail(name, email, password);
+        const createdUser = await registerWithEmail(name, email, password);
+        setFirebaseUser(toFirebaseSnapshot(createdUser, name.trim().slice(0, 80)));
         clearNonFirebaseSessions();
         setAuthView(null);
         addToast(
           'success',
           'Akun Berhasil Dibuat',
-          `Selamat datang di AnimeVault, ${name}!`
+          `Selamat datang di AnimeVault, ${name.trim().slice(0, 80)}!`
         );
       } catch (err: unknown) {
         if (isProviderDisabledError(err)) {
