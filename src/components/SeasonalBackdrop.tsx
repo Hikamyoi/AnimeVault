@@ -23,60 +23,65 @@ const PARTICLE_SEEDS = [
 ];
 
 const SEASON_AMBIENT_GRADIENTS: Record<SeasonTheme, string> = {
-  spring: 'from-slate-950 via-pink-950/35 to-slate-950',
-  summer: 'from-slate-950 via-amber-950/30 to-slate-950',
-  fall: 'from-slate-950 via-orange-950/35 to-slate-950',
-  winter: 'from-slate-950 via-sky-950/35 to-slate-950',
+  spring: 'from-slate-950 via-pink-950/30 to-slate-950',
+  summer: 'from-slate-950 via-amber-950/25 to-slate-950',
+  fall: 'from-slate-950 via-orange-950/30 to-slate-950',
+  winter: 'from-slate-950 via-sky-950/30 to-slate-950',
 };
 
 export const SeasonalBackdrop: React.FC<SeasonalBackdropProps> = ({ season }) => {
   const config = SEASON_CONFIGS[season];
-  const [featured, setFeatured] = useState<SeasonalShowcaseItem | null>(() => {
-    const cached = getCachedSeasonalShowcase(season);
-    return cached[0] || null;
-  });
-  const [imgFailed, setImgFailed] = useState(false);
+  const [items, setItems] = useState<SeasonalShowcaseItem[]>(() =>
+    getCachedSeasonalShowcase(season)
+  );
+  const [failedIds, setFailedIds] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     let active = true;
-    setImgFailed(false);
+    setFailedIds({});
     const cached = getCachedSeasonalShowcase(season);
     if (cached.length > 0) {
-      setFeatured(cached[0]);
+      setItems(cached);
       return;
     }
-    setFeatured(null);
-    fetchSeasonalShowcase(season).then((items) => {
-      if (!active || items.length === 0) return;
-      setFeatured(items[0]);
+    setItems([]);
+    fetchSeasonalShowcase(season).then((list) => {
+      if (!active || list.length === 0) return;
+      setItems(list);
     });
     return () => {
       active = false;
     };
   }, [season]);
 
-  const bgImageUrl = !imgFailed && featured ? featured.bannerImage || featured.coverImage : null;
+  const posters = items.filter((item) => !failedIds[item.id]).slice(0, 6);
 
   return (
     <div
       className={`fixed inset-0 z-0 pointer-events-none overflow-hidden select-none bg-gradient-to-br ${SEASON_AMBIENT_GRADIENTS[season]}`}
       aria-hidden="true"
     >
-      {/* Real Seasonal Anime Artwork from AniList */}
-      {bgImageUrl && (
-        <img
-          key={`${season}-${featured?.id}`}
-          src={bgImageUrl}
-          alt={featured?.title || config.label}
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover object-center opacity-30 blur-[2px] scale-105 transition-opacity duration-700"
-        />
+      {/* Real 2026 Seasonal Anime Poster Mosaic Backdrop */}
+      {posters.length > 0 && (
+        <div className="absolute inset-0 grid grid-cols-3 md:grid-cols-6 gap-0 opacity-30 scale-[1.03]">
+          {posters.map((item) => (
+            <div key={`${season}-${item.id}`} className="relative w-full h-full overflow-hidden">
+              <img
+                src={item.coverImage}
+                alt={item.title}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                onError={() => setFailedIds((prev) => ({ ...prev, [item.id]: true }))}
+                className="w-full h-full object-cover object-center blur-[1.5px]"
+              />
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Measured Readability Contrast Scrim */}
       <div className={`absolute inset-0 bg-gradient-to-r ${config.scrimClass}`} />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/55 to-slate-950/95" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/65 to-slate-950/95" />
 
       {/* Gentle Ambient Seasonal Particles */}
       {PARTICLE_SEEDS.map((p, idx) => {

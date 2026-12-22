@@ -508,55 +508,65 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Clean Full-Bleed Real Seasonal Anime Showcase (No Circle Frame) */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden items-end p-12 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950">
+      {/* RIGHT COLUMN: Clean 2026 Seasonal Anime Poster Showcase (No Circle Frame) */}
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden items-center justify-center p-10 xl:p-14 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950">
         {showcaseImageUrl && (
           <img
-            key={`${activeSeason}-${activeShowcase?.id}`}
-            src={showcaseImageUrl}
-            alt={activeShowcase?.title || seasonCfg.label}
+            key={`bg-${activeSeason}-${activeShowcase?.id}`}
+            src={activeShowcase?.coverImage || showcaseImageUrl}
+            alt=""
+            aria-hidden="true"
             referrerPolicy="no-referrer"
-            onError={() => setShowcaseImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-28 blur-xl scale-110 transition-opacity duration-700"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950/20" />
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/60 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/65" />
 
-        <div className="relative z-10 w-full flex items-end justify-between gap-6">
-          <div className="max-w-lg space-y-2.5">
+        <div className="relative z-10 w-full max-w-2xl flex flex-col xl:flex-row items-center gap-8">
+          {!showcaseImgFailed && activeShowcase?.coverImage && (
+            <div className="w-56 xl:w-64 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900 shrink-0">
+              <img
+                key={`poster-${activeSeason}-${activeShowcase.id}`}
+                src={activeShowcase.coverImage}
+                alt={activeShowcase.title}
+                referrerPolicy="no-referrer"
+                onError={() => setShowcaseImgFailed(true)}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
+          <div className="space-y-3 text-center xl:text-left">
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
-              {seasonCfg.label}
-              {activeShowcase?.moodLabel ? ` · ${activeShowcase.moodLabel}` : ''}
+              {activeShowcase?.moodLabel || `${seasonCfg.label} 2026`}
             </p>
             {activeShowcase && (
-              <p className="text-xs text-slate-300/90 font-medium">
+              <p className="text-sm font-bold text-white/95">
                 {activeShowcase.title}
-                {activeShowcase.seasonYear ? ` (${activeShowcase.seasonYear})` : ''}
               </p>
             )}
-            <h2 className="font-['Outfit'] text-3xl xl:text-4xl font-extrabold text-white leading-tight drop-shadow-md">
+            <h2 className="font-['Outfit'] text-2xl xl:text-3xl font-extrabold text-white leading-tight drop-shadow-md">
               Koleksi anime Anda sudah menunggu.
             </h2>
-            <p className="text-sm text-slate-200/90 leading-relaxed drop-shadow">
+            <p className="text-sm text-slate-300 leading-relaxed">
               Catat tontonan, tulis review pribadi, susun tier list, dan uji pengetahuanmu di arena kuis trivia.
             </p>
-          </div>
 
-          {showcaseItems.length > 1 && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowcaseImgFailed(false);
-                setShowcaseIndex((prev) => (prev + 1) % showcaseItems.length);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-950/75 hover:bg-slate-900/90 border border-white/15 text-xs font-semibold text-slate-200 backdrop-blur-md transition-colors cursor-pointer shrink-0"
-              title="Ganti anime musim ini"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Ganti Visual</span>
-            </button>
-          )}
+            {showcaseItems.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowcaseImgFailed(false);
+                  setShowcaseIndex((prev) => (prev + 1) % showcaseItems.length);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 mt-1 rounded-lg bg-slate-950/75 hover:bg-slate-900/90 border border-white/15 text-xs font-semibold text-slate-200 backdrop-blur-md transition-colors cursor-pointer"
+                title="Ganti poster anime 2026 musim ini"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Ganti Poster</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
