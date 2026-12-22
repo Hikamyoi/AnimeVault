@@ -114,7 +114,7 @@ export const INITIAL_SAMPLE_COLLECTION: CollectionItem[] = [
     updated_at: Date.now() - 86400000 * 3,
   },
   {
-    mal_id: 54595,
+    mal_id: 54492,
     title: 'Kusuriya no Hitorigoto',
     title_english: 'The Apothecary Diaries',
     image_url: 'https://cdn.myanimelist.net/images/anime/1708/138033.jpg',
@@ -131,7 +131,7 @@ export const INITIAL_SAMPLE_COLLECTION: CollectionItem[] = [
     year: 2023,
     season: 'fall',
     type: 'TV',
-    url: 'https://myanimelist.net/anime/54595/Kusuriya_no_Hitorigoto',
+    url: 'https://myanimelist.net/anime/54492/Kusuriya_no_Hitorigoto',
     added_at: Date.now() - 86400000 * 2,
     updated_at: Date.now() - 86400000 * 1,
   },
@@ -165,6 +165,8 @@ export const INITIAL_SAMPLE_COLLECTION: CollectionItem[] = [
     score: 8.65,
     status: 'plan_to_watch',
     tier: 'none',
+    episodes_watched: 0,
+    total_episodes: 12,
     genres: ['Action', 'Comedy', 'Supernatural'],
     studios: ['Science SARU'],
     synopsis: 'Momo Ayase strikes up an unusual friendship with her school\'s UFO fanatic, whom she nicknames "Okarun"...',
@@ -189,17 +191,36 @@ export function getSavedCollection(): CollectionItem[] {
     if (Array.isArray(parsed)) {
       let migrated = false;
       const repaired = parsed.map((item: CollectionItem) => {
+        if (!item) return item;
         if (
-          item &&
-          (item.image_url?.includes('1429/145946.jpg') ||
-            (item.mal_id === 53887 && item.title?.toLowerCase() === 'dandadan'))
+          item.image_url?.includes('1429/145946.jpg') ||
+          (item.mal_id === 53887 && item.title?.toLowerCase() === 'dandadan')
         ) {
           migrated = true;
           return {
             ...item,
             mal_id: 57334,
+            total_episodes: item.total_episodes ?? 12,
             image_url: 'https://cdn.myanimelist.net/images/anime/1584/143719.jpg',
             url: 'https://myanimelist.net/anime/57334/Dandadan',
+          };
+        }
+        if (
+          item.mal_id === 54595 &&
+          item.title?.toLowerCase().includes('kusuriya')
+        ) {
+          migrated = true;
+          return {
+            ...item,
+            mal_id: 54492,
+            url: 'https://myanimelist.net/anime/54492/Kusuriya_no_Hitorigoto',
+          };
+        }
+        if (item.mal_id === 57334 && !item.total_episodes) {
+          migrated = true;
+          return {
+            ...item,
+            total_episodes: 12,
           };
         }
         return item;

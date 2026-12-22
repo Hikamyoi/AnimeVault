@@ -14,7 +14,6 @@ import {
   Flame,
   ChevronDown,
   Trash2,
-  ShieldCheck,
   Tags,
   X,
   CalendarDays,
@@ -205,18 +204,13 @@ export const SearchExplore: React.FC<SearchExploreProps> = ({
         <div className="relative z-10 max-w-4xl">
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 mb-2">
             <span>Multi-Source Anime Database (MyAnimeList · AniList · Kitsu)</span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 text-emerald-300 font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Filter Aman (Bebas 18+, GL & BL)</span>
-            </span>
           </div>
 
           <h1 className="font-['Outfit'] text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight text-balance">
             Eksplor & Tambahkan Anime ke Koleksi
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
-            Cari judul anime favoritmu, jelajahi berdasarkan genre, baca sinopsis Bahasa Indonesia, dan susun tier list terbaikmu.
+            Cari judul anime favoritmu, jelajahi berdasarkan genre, cek info karakter &amp; episode, lalu susun tier list versimu.
           </p>
 
           {/* Search Input Field */}
